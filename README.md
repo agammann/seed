@@ -11,6 +11,10 @@ python -m unittest -v
 
 Run from this directory and choose an unused output directory. In Windows Command Prompt, use `"{input}"`. The bundled example uses fictional values. You should see one retained row in `output/fixture.json` and a `REVIEW_REQUIRED` receipt in `output/receipt.json`. Inspect both files before sharing.
 
+The demo deliberately preserves a failing test. `examples/oracle.py` exits with code 7 if any row has `"bug": "yes"` and 0 otherwise. The policy keeps `bug`, replaces `id` with a token and drops `secret`. Seed can discard the `"no"` row, but removing the `"yes"` row would make the test pass.
+
+Run `python examples/oracle.py output/fixture.json` to replay the failure. Expect a silent exit with code 7, matching `failure_exit_code` in the receipt. Seed itself exits successfully when it writes the reduced example. `REVIEW_REQUIRED` means you still need to check the data for sensitive details.
+
 ## Policy and oracle
 
 Set each field in the policy's `fields` object to `keep` or `replace`. Seed drops fields absent from the list. Replacement assigns equal values the same synthetic token within a field. Optional `relationships` lists groups of replacement fields that use the same tokens. Check any foreign-key relationships, type requirements, inequality or format constraints your test depends on.
