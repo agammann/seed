@@ -19,6 +19,25 @@ class SeedTests(unittest.TestCase):
   self.assertEqual((out / 'fixture.csv').read_text(encoding='utf-8'), 'id,bug\nkeep-this,yes\n')
   self.assertEqual(source.read_bytes(), original)
 
+ def test_cli_accepts_mixed_case_extensions_and_writes_canonical_fixture_name(self):
+  for uppercase, canonical, content in [
+   ('.CSV', '.csv', 'bug,id\nyes,fictional\n'),
+   ('.JsOn', '.json', '[{"bug":"yes","id":"fictional"}]'),
+  ]:
+   with self.subTest(suffix=uppercase):
+    source = self.p / ('input' + uppercase)
+    source.write_text(content, encoding='utf-8')
+    out = self.p / ('reduced-' + canonical[1:])
+    command = [sys.executable, seed.__file__, '--trust-oracle', str(source),
+               str(self.policy), str(out), '--', *self.cmd]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    self.assertEqual(result.returncode, 0, result.stderr)
+    fixture = out / ('fixture' + canonical)
+    self.assertEqual(seed.load(fixture), [{'bug':'yes','id':'seed_1'}] if canonical == '.json'
+                     else [{'bug':'yes','id':'seed_1','owner':''}])
+    self.assertEqual(json.loads(result.stdout)['failure_exit_code'], 7)
+    self.assertIn(str(fixture), result.stderr.splitlines())
+
  def test_cli_prints_review_paths_separately_from_receipt(self):
   for suffix, data in [('.json', '[{"bug":"yes"}]'), ('.csv', 'bug\nyes\n')]:
    with self.subTest(suffix=suffix):

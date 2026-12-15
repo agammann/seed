@@ -4,9 +4,9 @@ from pathlib import Path
 
 def load(path, original=None):
     text = (path.read_bytes() if original is None else original).decode('utf-8-sig')
-    if path.suffix == '.json':
+    if path.suffix.lower() == '.json':
         data = json.loads(text)
-    elif path.suffix == '.csv':
+    elif path.suffix.lower() == '.csv':
         reader = csv.DictReader(io.StringIO(text, newline=''))
         header = reader.fieldnames
         if not header or any(not name.strip() for name in header) or len(set(header)) != len(header):
@@ -48,10 +48,11 @@ def encode(rows, suffix, fields):
     return f.getvalue().encode('utf-8')
 
 def output_paths(source, output):
-    return output / ('fixture' + source.suffix), output / 'receipt.json'
+    return output / ('fixture' + source.suffix.lower()), output / 'receipt.json'
 
 def run(source, policy_path, output, command, timeout=5, budget=100):
     source, policy_path, output = map(Path,(source,policy_path,output))
+    suffix = source.suffix.lower()
     if timeout <= 0 or budget < 4: raise ValueError('timeout must be positive and budget at least 4')
     if command.count('{input}') != 1: raise ValueError('command needs exactly one {input} argument')
     if output.exists(): raise ValueError('output already exists')
@@ -62,7 +63,7 @@ def run(source, policy_path, output, command, timeout=5, budget=100):
     fields = policy['fields']
     calls = 0
     with tempfile.TemporaryDirectory(prefix='seed-') as tmp:
-        path=Path(tmp)/('candidate'+source.suffix)
+        path=Path(tmp)/('candidate'+suffix)
         def oracle(contents):
             nonlocal calls
             calls += 1
@@ -73,13 +74,13 @@ def run(source, policy_path, output, command, timeout=5, budget=100):
         baseline = oracle(original)
         if baseline<=0: raise ValueError('original did not produce a normal nonzero failure')
         if oracle(original) != baseline: raise ValueError('original failure is unstable')
-        if oracle(encode(candidate, source.suffix, fields)) != baseline: raise ValueError('policy transformation changed failure')
+        if oracle(encode(candidate, suffix, fields)) != baseline: raise ValueError('policy transformation changed failure')
         i=0
         while i<len(candidate) and calls<budget-1:
             trial=candidate[:i]+candidate[i+1:]
-            if oracle(encode(trial, source.suffix, fields)) == baseline: candidate=trial
+            if oracle(encode(trial, suffix, fields)) == baseline: candidate=trial
             else: i+=1
-        fixture = encode(candidate, source.suffix, fields)
+        fixture = encode(candidate, suffix, fields)
         if oracle(fixture) != baseline: raise ValueError('final failure is unstable')
     output.mkdir(parents=True)
     fixture_path, receipt_path = output_paths(source, output)
