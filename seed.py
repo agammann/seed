@@ -1,11 +1,22 @@
 """Local fixture reduction; execute trusted oracles only."""
-import argparse, csv, hashlib, io, json, subprocess, sys, tempfile
+import argparse, csv, hashlib, io, json, math, subprocess, sys, tempfile
 from pathlib import Path
+
+def finite_float(token):
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError('JSON numbers must be finite')
+    return value
+
+
+def load_json(text):
+    return json.loads(text, parse_float=finite_float, parse_constant=finite_float)
+
 
 def load(path, original=None):
     text = (path.read_bytes() if original is None else original).decode('utf-8-sig')
     if path.suffix.lower() == '.json':
-        data = json.loads(text)
+        data = load_json(text)
     elif path.suffix.lower() == '.csv':
         reader = csv.DictReader(io.StringIO(text, newline=''))
         header = reader.fieldnames
@@ -35,7 +46,7 @@ def prepare(rows, policy):
             value = row[field]
             if mode == 'replace' and value is not None:
                 mapping = maps.setdefault(('group',namespaces[field]) if field in namespaces else ('field',field), {})
-                key = (type(value).__name__, json.dumps(value))
+                key = (type(value).__name__, json.dumps(value, allow_nan=False))
                 if key not in mapping: mapping[key] = 'seed_' + str(len(mapping)+1)
                 value = mapping[key]
             out[field] = value
@@ -43,7 +54,7 @@ def prepare(rows, policy):
     return output
 
 def encode(rows, suffix, fields):
-    if suffix == '.json': return (json.dumps(rows,indent=2,ensure_ascii=False)+'\n').encode()
+    if suffix == '.json': return (json.dumps(rows,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode()
     f=io.StringIO(newline=''); writer=csv.DictWriter(f,fieldnames=list(fields),lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
     return f.getvalue().encode('utf-8')
 
@@ -58,7 +69,7 @@ def run(source, policy_path, output, command, timeout=5, budget=100):
     if output.exists(): raise ValueError('output already exists')
     original = source.read_bytes()
     rows = load(source, original)
-    policy = json.loads(policy_path.read_text(encoding='utf-8'))
+    policy = load_json(policy_path.read_text(encoding='utf-8'))
     candidate = prepare(rows, policy)
     fields = policy['fields']
     calls = 0

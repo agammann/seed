@@ -99,6 +99,40 @@ class SeedTests(unittest.TestCase):
   self.assertFalse((self.p / 'out').exists())
   self.assertEqual(source.read_bytes(), original)
 
+ def test_cli_rejects_nonfinite_numbers_before_oracle(self):
+  source = self.p / 'numbers.json'
+  marker = self.p / 'oracle-ran'
+  self.oracle.write_text(
+   f'from pathlib import Path\nPath({str(marker)!r}).touch()\n'
+   'import json, sys\n'
+   'rows = json.load(open(sys.argv[1], encoding="utf-8"))\n'
+   'sys.exit(7 if any(row.get("bug")=="yes" for row in rows) else 0)\n',
+   encoding='utf-8',
+  )
+  self.policy.write_text('{"fields":{"bug":"keep","value":"keep"}}', encoding='utf-8')
+  output = self.p / 'out'
+  command = [sys.executable, seed.__file__, '--trust-oracle', str(source),
+             str(self.policy), str(output), '--', *self.cmd]
+  for number in ('1e400', '-1e400', 'NaN', 'Infinity', '-Infinity'):
+   with self.subTest(number=number):
+    source.write_text('[{"bug":"yes","value":'+number+'}]', encoding='utf-8')
+    result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    self.assertEqual(result.returncode, 1, result.stdout)
+    self.assertIn('JSON numbers must be finite', result.stderr)
+    self.assertEqual(result.stdout, '')
+    self.assertFalse(marker.exists())
+    self.assertFalse(output.exists())
+  source.write_text('[{"bug":"yes","value":-1.25e200}]', encoding='utf-8')
+  result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+  self.assertEqual(result.returncode, 0, result.stderr)
+  self.assertTrue(marker.exists())
+  self.assertEqual(seed.load(output / 'fixture.json'), [{'bug':'yes','value':-1.25e200}])
+
+ def test_encode_rejects_nonfinite_numbers(self):
+  for value in (float('nan'), float('inf'), -float('inf')):
+   with self.subTest(value=value), self.assertRaises(ValueError):
+    seed.encode([{'value':value}], '.json', {'value':'keep'})
+
  def test_existing_output(self):
   source=self.p/'x.json'; source.write_text('[{"bug":"yes"}]'); (self.p/'out').mkdir()
   with self.assertRaises(ValueError): seed.run(source,self.policy,self.p/'out',self.cmd)
