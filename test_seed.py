@@ -1,4 +1,4 @@
-import json, sys, tempfile, unittest
+import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 import seed
 class SeedTests(unittest.TestCase):
@@ -8,6 +8,28 @@ class SeedTests(unittest.TestCase):
   source=self.p/'x.json'; source.write_text(json.dumps([{'bug':'no','id':'CANARY1','secret':'PRIVATE'}, {'bug':'yes','id':'CANARY2','owner':'CANARY2','secret':'PRIVATE'}])); r=seed.run(source,self.policy,self.p/'out',self.cmd); text=(self.p/'out/fixture.json').read_text(); rows=json.loads(text); self.assertEqual(len(rows),1); self.assertEqual(rows[0]['id'],rows[0]['owner']); self.assertNotIn('CANARY',text); self.assertNotIn('PRIVATE',text); self.assertFalse(r['privacy_guarantee'])
  def test_csv(self):
   source=self.p/'x.csv'; source.write_text('bug,id,secret\nno,CANARY1,PRIVATE\nyes,CANARY2,PRIVATE\n'); r=seed.run(source,self.policy,self.p/'out',self.cmd); self.assertEqual(r['output_records'],1); self.assertNotIn('PRIVATE',(self.p/'out/fixture.csv').read_text())
+ def test_cli_prints_review_paths_separately_from_receipt(self):
+  for suffix, data in [('.json', '[{"bug":"yes"}]'), ('.csv', 'bug\nyes\n')]:
+   with self.subTest(suffix=suffix):
+    source = self.p / ('input' + suffix)
+    source.write_text(data, encoding='utf-8')
+    output = self.p / 'review files' / suffix[1:]
+    command = [sys.executable, seed.__file__, '--trust-oracle', str(source),
+               str(self.policy), str(output), '--', *self.cmd]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    self.assertEqual(result.returncode, 0, result.stderr)
+    receipt = output / 'receipt.json'
+    self.assertEqual(result.stdout, receipt.read_text(encoding='utf-8'))
+    self.assertEqual(json.loads(result.stdout)['status'], 'REVIEW_REQUIRED')
+    self.assertFalse(json.loads(result.stdout)['privacy_guarantee'])
+    for path in (output / ('fixture' + suffix), receipt):
+     self.assertTrue(path.is_file())
+     self.assertIn(str(path), result.stderr.splitlines())
+    failed = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    self.assertEqual(failed.returncode, 1)
+    self.assertEqual(failed.stdout, '')
+    self.assertNotIn('receipt.json', failed.stderr)
+
  def test_changed_failure_rejected(self):
   source=self.p/'x.json'; source.write_text('[{"bug":"yes"}]'); self.policy.write_text('{"fields":{"bug":"replace"}}');
   with self.assertRaisesRegex(ValueError,'transformation'): seed.run(source,self.policy,self.p/'out',self.cmd)

@@ -47,6 +47,9 @@ def encode(rows, suffix, fields):
     f=io.StringIO(newline=''); writer=csv.DictWriter(f,fieldnames=list(fields),lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
     return f.getvalue().encode('utf-8')
 
+def output_paths(source, output):
+    return output / ('fixture' + source.suffix), output / 'receipt.json'
+
 def run(source, policy_path, output, command, timeout=5, budget=100):
     source, policy_path, output = map(Path,(source,policy_path,output))
     if timeout <= 0 or budget < 4: raise ValueError('timeout must be positive and budget at least 4')
@@ -79,16 +82,21 @@ def run(source, policy_path, output, command, timeout=5, budget=100):
         fixture = encode(candidate, source.suffix, fields)
         if oracle(fixture) != baseline: raise ValueError('final failure is unstable')
     output.mkdir(parents=True)
-    (output/('fixture'+source.suffix)).write_bytes(fixture)
+    fixture_path, receipt_path = output_paths(source, output)
+    fixture_path.write_bytes(fixture)
     receipt={'status':'REVIEW_REQUIRED','privacy_guarantee':False,'failure_exit_code':baseline,'oracle_calls':calls,'input_records':len(rows),'output_records':len(candidate),'fixture_sha256':hashlib.sha256(fixture).hexdigest(),'note':'Review all retained data and derived facts before sharing.'}
-    (output/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8'); return receipt
+    receipt_path.write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8'); return receipt
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--trust-oracle',action='store_true'); p.add_argument('--timeout',type=float,default=5); p.add_argument('--budget',type=int,default=100); p.add_argument('input'); p.add_argument('policy'); p.add_argument('output'); p.add_argument('command',nargs=argparse.REMAINDER)
     a=p.parse_args()
     if not a.trust_oracle: p.error('--trust-oracle is required')
     cmd=a.command[1:] if a.command[:1]==['--'] else a.command
-    try: print(json.dumps(run(a.input,a.policy,a.output,cmd,a.timeout,a.budget),indent=2))
+    try:
+        receipt = run(a.input, a.policy, a.output, cmd, a.timeout, a.budget)
+        print(json.dumps(receipt, indent=2), flush=True)
+        fixture_path, receipt_path = output_paths(Path(a.input), Path(a.output))
+        print(f'Review both files before sharing.\n{fixture_path}\n{receipt_path}', file=sys.stderr)
     except (ValueError,OSError) as e: print('Seed: '+str(e),file=sys.stderr); return 1
     return 0
 if __name__=='__main__': sys.exit(main())

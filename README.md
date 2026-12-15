@@ -9,7 +9,7 @@ python seed.py --trust-oracle examples/input.json examples/policy.json output --
 python -m unittest -v
 ```
 
-Run from this directory and choose an unused output directory. In Windows Command Prompt, use `"{input}"`. The bundled example uses fictional values. You should see one retained row in `output/fixture.json` and a `REVIEW_REQUIRED` receipt in `output/receipt.json`. Inspect both files before sharing.
+Run from this directory and choose an unused output directory. In Windows Command Prompt, use `"{input}"`. The bundled example uses fictional values. You should see one retained row in `output/fixture.json` and a `REVIEW_REQUIRED` receipt in `output/receipt.json`. Seed prints both paths to stderr for review before sharing. Stdout contains only the JSON receipt.
 
 The demo deliberately preserves a failing test. `examples/oracle.py` exits with code 7 if any row has `"bug": "yes"` and 0 otherwise. The policy keeps `bug`, replaces `id` with a token and drops `secret`. Seed can discard the `"no"` row, but removing the `"yes"` row would make the test pass.
 
