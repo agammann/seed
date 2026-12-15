@@ -3,7 +3,7 @@ import argparse, csv, hashlib, io, json, subprocess, sys, tempfile
 from pathlib import Path
 
 def load(path, original=None):
-    text = (path.read_bytes() if original is None else original).decode('utf-8')
+    text = (path.read_bytes() if original is None else original).decode('utf-8-sig')
     if path.suffix == '.json':
         data = json.loads(text)
     elif path.suffix == '.csv':

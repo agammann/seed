@@ -8,6 +8,17 @@ class SeedTests(unittest.TestCase):
   source=self.p/'x.json'; source.write_text(json.dumps([{'bug':'no','id':'CANARY1','secret':'PRIVATE'}, {'bug':'yes','id':'CANARY2','owner':'CANARY2','secret':'PRIVATE'}])); r=seed.run(source,self.policy,self.p/'out',self.cmd); text=(self.p/'out/fixture.json').read_text(); rows=json.loads(text); self.assertEqual(len(rows),1); self.assertEqual(rows[0]['id'],rows[0]['owner']); self.assertNotIn('CANARY',text); self.assertNotIn('PRIVATE',text); self.assertFalse(r['privacy_guarantee'])
  def test_csv(self):
   source=self.p/'x.csv'; source.write_text('bug,id,secret\nno,CANARY1,PRIVATE\nyes,CANARY2,PRIVATE\n'); r=seed.run(source,self.policy,self.p/'out',self.cmd); self.assertEqual(r['output_records'],1); self.assertNotIn('PRIVATE',(self.p/'out/fixture.csv').read_text())
+ def test_csv_utf8_bom_preserves_the_first_kept_field(self):
+  source = self.p / 'excel.csv'
+  original = 'id,bug\r\nno-case,no\r\nkeep-this,yes\r\n'.encode('utf-8-sig')
+  source.write_bytes(original)
+  self.policy.write_text('{"fields":{"id":"keep","bug":"keep"}}', encoding='utf-8')
+  out = self.p / 'excel-output'
+  receipt = seed.run(source, self.policy, out, self.cmd)
+  self.assertEqual(receipt['output_records'], 1)
+  self.assertEqual((out / 'fixture.csv').read_text(encoding='utf-8'), 'id,bug\nkeep-this,yes\n')
+  self.assertEqual(source.read_bytes(), original)
+
  def test_cli_prints_review_paths_separately_from_receipt(self):
   for suffix, data in [('.json', '[{"bug":"yes"}]'), ('.csv', 'bug\nyes\n')]:
    with self.subTest(suffix=suffix):
