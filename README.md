@@ -17,6 +17,8 @@ Run `python examples/oracle.py output/fixture.json` to replay the failure. Expec
 
 ## Policy and oracle
 
+Every JSON object in the policy and input must have unique keys. Seed rejects duplicates before running the oracle.
+
 Set each field in the policy's `fields` object to `keep` or `replace`. Seed drops fields absent from the list. Replacement assigns equal values the same synthetic token within a field. Optional `relationships` lists groups of replacement fields that use the same tokens. Check any foreign-key relationships, type requirements, inequality or format constraints your test depends on.
 
 Use `--trust-oracle` only with a local test you trust. Seed runs it repeatedly without a shell and replaces one standalone `{input}` argument with a local temporary path. The test should return a distinct positive exit code for the intended failure and zero when the test passes. Seed checks the same original file bytes twice after detecting a failure. It compares the transformed fixture and each reduction trial against that baseline, then rechecks the exact output bytes. It uses only the exit code and discards the test's stdout and stderr. Similar exit codes, unrelated exceptions and intermittent failures can give false evidence.

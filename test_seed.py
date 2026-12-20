@@ -75,6 +75,23 @@ class SeedTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError, 'invalid relationship groups'):
    seed.prepare([], {'fields': {'a': 'replace'}, 'relationships': [['a', []]]})
 
+ def test_duplicate_json_keys_rejected_before_oracle(self):
+  source, output = self.p / 'input.json', self.p / 'out'
+  marker = self.p / 'oracle-ran'
+  self.oracle.write_text(f'from pathlib import Path\nPath({str(marker)!r}).touch()\n')
+  for data, policy, key in [
+   (r'[{"bug":"no","b\u0075g":"yes"}]', '{"fields":{"bug":"keep"}}', 'bug'),
+   ('[]', '{"fields":{},"fields":{"bug":"keep"}}', 'fields'),
+   ('[]', '{"fields":{"id":"replace","id":"keep"}}', 'id'),
+  ]:
+   with self.subTest(key=key):
+    source.write_text(data)
+    self.policy.write_text(policy)
+    with self.assertRaisesRegex(ValueError, f"duplicate JSON key: '{key}'"):
+     seed.run(source, self.policy, output, self.cmd)
+    self.assertFalse(marker.exists())
+    self.assertFalse(output.exists())
+
  def test_ambiguous_csv_headers_are_rejected(self):
   source = self.p / 'x.csv'
   for content in ('bug,id,id\nyes,first,last\n', 'bug,\nyes,value\n', ''):

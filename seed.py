@@ -9,8 +9,18 @@ def finite_float(token):
     return value
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f'duplicate JSON key: {key!r}')
+        result[key] = value
+    return result
+
+
 def load_json(text):
-    return json.loads(text, parse_float=finite_float, parse_constant=finite_float)
+    return json.loads(text, object_pairs_hook=unique_object,
+                      parse_float=finite_float, parse_constant=finite_float)
 
 
 def load(path, original=None):
