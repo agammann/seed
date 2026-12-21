@@ -2,6 +2,14 @@
 
 Seed makes a smaller local JSON or CSV fixture for a failure you can check with a trusted test. It retains only selected fields, replaces selected values with consistent tokens, and tries removing records one at a time. It writes the resulting fixture and a review receipt. Seed requires Python 3.10 or newer and uses only the standard library.
 
+[Two fictional records](examples/input.json) shrink to one.
+
+```json
+[{"bug":"yes","id":"seed_2"}]
+```
+
+The secret is gone, the ID is replaced and the [same test](examples/oracle.py) still fails with exit code **7**. Review the fixture before sharing it.
+
 ## Try the synthetic example
 
 ```sh
