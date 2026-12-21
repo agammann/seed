@@ -73,7 +73,11 @@ def prepare(rows, policy):
 
 def encode(rows, suffix, fields):
     if suffix == '.json': return (json.dumps(rows,indent=2,ensure_ascii=False,allow_nan=False)+'\n').encode()
-    f=io.StringIO(newline=''); writer=csv.DictWriter(f,fieldnames=list(fields),lineterminator='\n'); writer.writeheader(); writer.writerows(rows)
+    f = io.StringIO(newline='')
+    # The default CRLF terminator also quotes lone carriage returns on older Python.
+    writer = csv.DictWriter(f, fieldnames=list(fields))
+    writer.writeheader()
+    writer.writerows(rows)
     return f.getvalue().encode('utf-8')
 
 def output_paths(source, output):
@@ -127,6 +131,6 @@ def main():
         print(json.dumps(receipt, indent=2), flush=True)
         fixture_path, receipt_path = output_paths(Path(a.input), Path(a.output))
         print(f'Review both files before sharing.\n{fixture_path}\n{receipt_path}', file=sys.stderr)
-    except (ValueError,OSError) as e: print('Seed: '+str(e),file=sys.stderr); return 1
+    except (ValueError,OSError,csv.Error) as e: print('Seed: '+str(e),file=sys.stderr); return 1
     return 0
 if __name__=='__main__': sys.exit(main())

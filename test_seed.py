@@ -8,6 +8,16 @@ class SeedTests(unittest.TestCase):
   source=self.p/'x.json'; source.write_text(json.dumps([{'bug':'no','id':'CANARY1','secret':'PRIVATE'}, {'bug':'yes','id':'CANARY2','owner':'CANARY2','secret':'PRIVATE'}])); r=seed.run(source,self.policy,self.p/'out',self.cmd); text=(self.p/'out/fixture.json').read_text(); rows=json.loads(text); self.assertEqual(len(rows),1); self.assertEqual(rows[0]['id'],rows[0]['owner']); self.assertNotIn('CANARY',text); self.assertNotIn('PRIVATE',text); self.assertFalse(r['privacy_guarantee'])
  def test_csv(self):
   source=self.p/'x.csv'; source.write_text('bug,id,secret\nno,CANARY1,PRIVATE\nyes,CANARY2,PRIVATE\n'); r=seed.run(source,self.policy,self.p/'out',self.cmd); self.assertEqual(r['output_records'],1); self.assertNotIn('PRIVATE',(self.p/'out/fixture.csv').read_text())
+ def test_csv_keeps_embedded_carriage_return(self):
+  source = self.p / 'x.csv'
+  source.write_bytes(b'bug,note\nno,drop\nyes,"north\rsouth"\n')
+  self.policy.write_text('{"fields":{"bug":"keep","note":"keep"}}', encoding='utf-8')
+  out = self.p / 'out'
+  receipt = seed.run(source, self.policy, out, self.cmd)
+  rows = seed.load(out / 'fixture.csv')
+  self.assertEqual(len(rows), receipt['output_records'])
+  self.assertEqual(rows, [{'bug':'yes', 'note':'north\rsouth'}])
+
  def test_csv_utf8_bom_preserves_the_first_kept_field(self):
   source = self.p / 'excel.csv'
   original = 'id,bug\r\nno-case,no\r\nkeep-this,yes\r\n'.encode('utf-8-sig')
@@ -18,6 +28,17 @@ class SeedTests(unittest.TestCase):
   self.assertEqual(receipt['output_records'], 1)
   self.assertEqual((out / 'fixture.csv').read_text(encoding='utf-8'), 'id,bug\nkeep-this,yes\n')
   self.assertEqual(source.read_bytes(), original)
+
+ def test_cli_reports_oversized_csv_fields(self):
+  import csv
+  source = self.p / 'large.csv'
+  source.write_text('bug,id\nyes,' + 'a' * (csv.field_size_limit() + 1))
+  out = self.p / 'out'
+  result = subprocess.run([sys.executable, seed.__file__, '--trust-oracle', str(source),
+                           str(self.policy), str(out), '--', *self.cmd], capture_output=True, text=True)
+  self.assertEqual(result.returncode, 1)
+  self.assertTrue(result.stderr.startswith('Seed: '), result.stderr)
+  self.assertFalse(out.exists())
 
  def test_cli_accepts_mixed_case_extensions_and_writes_canonical_fixture_name(self):
   for uppercase, canonical, content in [
