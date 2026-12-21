@@ -145,6 +145,32 @@ class SeedTests(unittest.TestCase):
   self.assertTrue(marker.exists())
   self.assertEqual(seed.load(output / 'fixture.json'), [{'bug':'yes','value':-1.25e200}])
 
+ def test_lossy_json_numbers_rejected_before_oracle(self):
+  source = self.p / 'amounts.json'
+  marker = self.p / 'oracle-ran'
+  self.oracle.write_text(f'from pathlib import Path\nPath({str(marker)!r}).touch()\n' +
+                         self.oracle.read_text())
+  self.policy.write_text('{"fields":{"bug":"keep","amount":"keep"}}')
+  for number in ('9007199254740993.0', '1e-400', '-1e-400', '0.1234567890123456789'):
+   with self.subTest(number=number):
+    output = self.p / ('out-' + number)
+    original = ('[{"bug":"yes","amount":' + number + '}]').encode()
+    source.write_bytes(original)
+    with self.assertRaisesRegex(ValueError, 'precision'):
+     seed.run(source, self.policy, output, self.cmd)
+    self.assertFalse(marker.exists())
+    self.assertFalse(output.exists())
+    self.assertEqual(source.read_bytes(), original)
+
+ def test_exact_json_numbers_survive_reduction(self):
+  source = self.p / 'amounts.json'
+  source.write_text('[{"bug":"no"},{"bug":"yes","id":9007199254740993,"amount":1.00e-1}]')
+  self.policy.write_text('{"fields":{"bug":"keep","id":"keep","amount":"keep"}}')
+  output = self.p / 'out'
+  seed.run(source, self.policy, output, self.cmd)
+  self.assertEqual(seed.load(output / 'fixture.json'),
+                   [{'bug':'yes', 'id':9007199254740993, 'amount':0.1}])
+
  def test_encode_rejects_nonfinite_numbers(self):
   for value in (float('nan'), float('inf'), -float('inf')):
    with self.subTest(value=value), self.assertRaises(ValueError):

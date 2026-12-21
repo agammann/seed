@@ -27,7 +27,7 @@ Run `python examples/oracle.py output/fixture.json` to replay the failure. Expec
 
 ## Policy and oracle
 
-Every JSON object in the policy and input must have unique keys. Seed rejects duplicates before running the oracle.
+Every JSON object in the policy and input must have unique keys. Seed rejects duplicates before running the oracle. It also rejects nonfinite JSON numbers and decimals whose numeric value would change when written back to JSON. For example, `0.1` is accepted, but `9007199254740993.0` and `1e-400` are rejected.
 
 Set each field in the policy's `fields` object to `keep` or `replace`. Seed drops fields absent from the list. Replacement assigns equal values the same synthetic token within a field. Optional `relationships` lists groups of replacement fields that use the same tokens. Check any foreign-key relationships, type requirements, inequality or format constraints your test depends on.
 

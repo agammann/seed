@@ -1,11 +1,19 @@
 """Local fixture reduction; execute trusted oracles only."""
 import argparse, csv, hashlib, io, json, math, subprocess, sys, tempfile
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 def finite_float(token):
     value = float(token)
     if not math.isfinite(value):
         raise ValueError('JSON numbers must be finite')
+    # Compare decimal values as written, allowing equivalent spellings like 1.00 and 1.0.
+    try:
+        original = Decimal(token)
+    except InvalidOperation:
+        raise ValueError('JSON number outside supported decimal range') from None
+    if original != Decimal(json.dumps(value)):
+        raise ValueError('JSON number would lose precision when written to the fixture')
     return value
 
 
