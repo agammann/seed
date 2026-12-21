@@ -8,6 +8,8 @@ Seed makes a smaller local JSON or CSV fixture for a failure you can check with 
 [{"bug":"yes","id":"seed_2"}]
 ```
 
+**[Shrink the failing fixture](https://project-demos.alx21.chatgpt.site/seed/)** · [Demo source](https://github.com/agammann/seed/blob/main/docs/try-it.html)
+
 The secret is gone, the ID is replaced and the [same test](examples/oracle.py) still fails with exit code **7**. Review the fixture before sharing it.
 
 ## Try the synthetic example

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reduce a JSON fixture · Seed</title>
+<style>
+* { box-sizing:border-box }
+:root { --green:#19543c; --paper:#fbf9f1; --rule:#c8ccba; --serif:Georgia,"Times New Roman",serif; --mono:ui-monospace,Consolas,"Liberation Mono",monospace }
+body { background:var(--paper); color:#1b382e; margin:0; font:16px/1.5 system-ui,sans-serif }
+header,main,footer { width:min(1030px,92%); margin:auto }
+header,footer,.row,.brand,.title { display:flex; align-items:center; justify-content:space-between; gap:12px }
+header { padding:18px 0; border-bottom:1px solid var(--rule) }
+.brand { font:bold 32px var(--serif); letter-spacing:-1.2px; gap:8px }
+a,button,select { color:var(--green); font:600 15px system-ui,sans-serif; cursor:pointer; text-underline-offset:4px }
+button,select { border:1px solid #93a794; background:#fffef9; padding:9px 17px; border-radius:8px }
+button:hover,select:hover { background:#e6eddc }
+:focus-visible { outline:3px solid #ae4812; outline-offset:3px }
+.title { margin:33px 0 10px }
+h1,h2,p { margin:0 }
+h1 { font:normal clamp(30px,5vw,56px)/1.1 var(--serif); letter-spacing:-.045em }
+h2 { font:600 17px system-ui,sans-serif }
+p { color:#475c50 }
+.split { display:grid; grid-template-columns:1.1fr 1fr; gap:32px; margin:29px 0 }
+.policy { padding:13px 0 0; min-width:0 }
+table { border-collapse:collapse; margin:15px 0; width:100%; text-align:left }
+th,td { border-bottom:1px solid var(--rule); padding:15px 4px; font:15px var(--mono) }
+thead th { color:#536658; font:600 14px system-ui,sans-serif; padding:5px 4px 10px }
+th[scope=row] { font-weight:700 }
+tr.drop td.data { text-decoration:line-through; color:#746c59 }
+tr.replace td.data { color:#80511a }
+td:last-child,thead th:last-child { text-align:right }
+select { padding:8px 6px; font-size:15px; min-height:39px; max-width:100% }
+td.data select { border-color:#b5c3ae; font:16px var(--mono) }
+.hint { font-size:16px }
+#output { background:#153f32; color:#fcfff3; border-radius:14px; padding:23px 26px; min-width:0; display:flex; flex-direction:column; gap:14px }
+#output.problem { background:#573422 }
+#file { font:16px var(--mono); overflow-wrap:anywhere }
+#exit { font:700 15px var(--mono); background:#d8f9aa; color:#18382a; padding:5px 9px; border-radius:6px; white-space:nowrap }
+.problem #exit { background:#ffddad }
+pre { color:#dcf6bd; font:16px/1.45 var(--mono); overflow-wrap:anywhere; white-space:pre-wrap; margin:0; flex:1 }
+.problem pre { color:#ffebd6 }
+#detail { padding-top:12px; border-top:1px solid #ffffff50 }
+#detail p { color:inherit; margin-top:4px }
+#result { font-size:17px }
+.trace { border-top:1px solid var(--rule); padding:20px 0 0 }
+#steps { display:flex; margin:17px 0 15px; gap:8px }
+#steps button { flex:1; display:flex; align-items:center; justify-content:center; gap:10px; padding:10px 5px; background:transparent }
+#steps button:hover { background:#e6eddc }
+#steps button[aria-current] { background:var(--green); color:white }
+.num { font:14px/23px var(--mono); width:25px; border:1px solid; border-radius:50% }
+#next { border-radius:30px; padding:8px 15px }
+#receipt { margin-bottom:20px; font:14px/1.5 var(--mono); color:#6c4b1c; overflow-wrap:anywhere }
+footer { border-top:1px solid var(--rule); padding:18px 0 28px; font-size:14px; color:#516153; flex-wrap:wrap }
+footer span { margin-right:auto }
+footer a { font-size:14px }
+@media(max-width:920px) {
+  .split { grid-template-columns:1fr; gap:16px; margin:16px 0 }
+  .policy { padding:0 }
+  th,td { padding:9px 3px }
+  #steps { gap:5px }
+  #steps button { flex-direction:column; gap:4px; font-size:14px }
+  #output { padding:18px; gap:11px }
+  table { margin:8px 0 10px }
+}
+@media(max-width:530px) {
+  header { padding:10px 0 }
+  .brand { font-size:28px }
+  .title { margin:19px 0 9px; gap:5px }
+  h1 { font-size:clamp(26px,7.6vw,34px) }
+  h2 { font-size:16px }
+  button { padding:8px 12px }
+  td,th { font-size:14px; padding:7px 1px }
+  td.data select { padding:6px 4px }
+  td:last-child select { padding:6px 2px; font-size:14px }
+  .data { max-width:24vw; overflow-wrap:anywhere }
+  pre { line-height:1.27 }
+  .hint { display:none }
+  main { display:flex; flex-direction:column }
+  .split { display:contents }
+  .policy { margin:13px 0 0 }
+  #output { order:2 }
+  #receipt { order:3; margin:13px 0 }
+  #next { padding:6px 12px }
+  #steps { margin:8px 0 0 }
+  #steps button { flex-direction:row }
+  .num { display:none }
+  .trace { border:0 }
+  #detail { padding-top:9px }
+  #steps button { padding:7px 1px; min-width:0 }
+  .trace { padding:3px 0 12px }
+  #file { font-size:15px }
+}
+@media(max-width:370px) {
+  .data { max-width:19vw; padding-right:6px }
+  .row { flex-wrap:wrap; gap:6px }
+  td:last-child select { max-width:81px }
+  #steps button { font-size:14px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="36" height="39" viewBox="0 0 36 39" aria-hidden="true" fill="#19543c">
+      <path d="M18 24Q13 4 35 2Q35 20 18 24M16 29Q1 28 1 12Q16 12 16 29"/>
+      <path d="M18 38Q14 23 25 13M18 35L10 23" fill="none" stroke="#19543c" stroke-width="2.6"/>
+    </svg>Seed
+  </div>
+  <a href="https://github.com/agammann/seed">GitHub</a>
+</header>
+<main>
+  <div class="title"><h1>Reduce a JSON fixture</h1><button id="reset">Reset</button></div>
+  <p>The simulated test exits with 7 if any row has <code>"bug": "yes"</code>. Otherwise it exits with 0.</p>
+  <div class="split">
+    <section class="policy">
+      <h2>Fictional input &amp; field policy</h2>
+      <form autocomplete="off">
+        <table aria-label="Two synthetic records and policy">
+          <thead><tr><th>Field</th><th>Row A</th><th>Row B</th><th>Policy</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </form>
+      <p class="hint">Change a bug value or field policy. Replacement tokens follow the original row order, even after a row disappears.</p>
+    </section>
+    <section id="output" aria-label="Selected step" aria-live="polite" aria-atomic="true">
+      <div class="row"><strong id="file"></strong><span id="exit"></span></div>
+      <pre id="json"></pre>
+      <div id="detail"><strong id="result"></strong><p id="reason"></p></div>
+    </section>
+  </div>
+  <section class="trace">
+    <div class="row"><h2 id="stepTitle">Reduction steps</h2><button id="next">Start over</button></div>
+    <div id="steps" role="group" aria-label="Inspect a step"></div>
+  </section>
+  <p id="receipt" aria-live="polite"></p>
+</main>
+<footer>
+  <span>Fixed fictional examples only. No oracle runs or file access.</span>
+  <a href="https://github.com/agammann/seed/blob/2f794292ffc8baaa76a8dd1646ce986806c01743/examples/input.json">Input file</a>
+  <a href="https://github.com/agammann/seed/blob/2f794292ffc8baaa76a8dd1646ce986806c01743/examples/policy.json">Policy</a>
+  <a href="https://github.com/agammann/seed/blob/2f794292ffc8baaa76a8dd1646ce986806c01743/examples/oracle.py">Test rule</a>
+</footer>
+<script>
+const byId = id => document.getElementById(id);
+const original = [
+  {bug:"no", id:"synthetic-a", secret:"synthetic-only"},
+  {bug:"yes", id:"synthetic-b", secret:"synthetic-only"}
+];
+const fields = ["bug", "id", "secret"];
+const labels = ["A", "B"];
+const form = document.querySelector("form");
+
+function select(label, choices, initial) {
+  const input = document.createElement("select");
+  input.setAttribute("aria-label", label);
+  for (const value of choices) {
+    const option = new Option(value, value, value === initial, value === initial);
+    input.add(option);
+  }
+  return input;
+}
+
+const flags = [];
+const policy = {};
+fields.forEach((field, i) => {
+  const row = document.querySelector("tbody").insertRow();
+  const name = document.createElement("th");
+  name.scope = "row";
+  name.textContent = field;
+  row.append(name);
+  original.forEach((record, index) => {
+    const cell = row.insertCell();
+    cell.className = "data";
+    if (field === "bug") {
+      const flag = select("Row " + labels[index] + " bug", ["no","yes"], record.bug);
+      flags.push(flag);
+      cell.append(flag);
+    } else cell.textContent = record[field];
+  });
+  policy[field] = select(field + " policy", ["Keep","Replace","Drop"], ["Keep","Replace","Drop"][i]);
+  row.insertCell().append(policy[field]);
+});
+
+// seed.prepare for these string fields without relationship groups.
+function prepare(rows, active) {
+  const maps = new Map(active.map(key => [key, new Map()]));
+  return rows.map(record => {
+    const next = {};
+    for (const key of active) {
+      const tokens = maps.get(key);
+      const value = record[key];
+      if (policy[key].value === "Replace") {
+        if (!tokens.has(value)) tokens.set(value, "seed_" + (tokens.size + 1));
+        next[key] = tokens.get(value);
+      } else next[key] = value;
+    }
+    return next;
+  });
+}
+
+const check = rows => rows.some(row => row.bug === "yes") ? 7 : 0;
+let steps, current;
+
+function reduce() {
+  const rows = original.map((row, i) => ({...row, bug:flags[i].value}));
+  const active = fields.filter(key => policy[key].value !== "Drop");
+  const log = [];
+  function record(name, file, data, code, title, reason, stop = false) {
+    log.push({name, file, data, code, title, reason, stop});
+  }
+  if (!active.length) {
+    record("Policy", "No fixture", null, null, "Empty policy", "Keep or replace at least one field. Seed rejects this policy before testing.", true);
+    return log;
+  }
+  const baseline = check(rows);
+  if (!baseline) {
+    record("Input", "input.json", rows, 0, "No failure to preserve", "Set at least one bug value to yes. The original input already passes.", true);
+    return log;
+  }
+  record("Input", "input.json", rows, baseline, "Two matching failures", "Both simulated baseline checks return 7. Every candidate must reproduce this code.");
+  let candidate = prepare(rows, active);
+  const code = check(candidate);
+  if (code !== baseline) {
+    record("Policy", "candidate.json", candidate, code, "Policy changed the failure", "No literal yes remains in bug. Keep that field to preserve exit 7. Seed produces no fixture.", true);
+    return log;
+  }
+  record("Policy", "candidate.json", candidate, code, "Policy preserved the failure", "Seed assigns tokens in input order before removing rows. The bug field still contains yes.");
+  // Use object identity to keep original row labels as the list shrinks.
+  const prepared = candidate;
+  let index = 0;
+  while (index < candidate.length) {
+    const name = labels[prepared.indexOf(candidate[index])];
+    const trial = candidate.filter((_, i) => i !== index);
+    const trialCode = check(trial);
+    const remove = trialCode === baseline;
+    record("Try " + name, "Without row " + name, trial, trialCode,
+      (remove ? "Remove row " : "Keep row ") + name,
+      remove ? "Another row still triggers the failure. Accept this smaller candidate."
+             : "The trial passes without this row. Reject the deletion to keep exit 7.");
+    if (remove) candidate = trial;
+    else index++;
+  }
+  const finalCode = check(candidate);
+  const retained = labels[prepared.indexOf(candidate[0])];
+  const secret = {Drop:"The secret is gone.", Replace:"The secret is tokenized.", Keep:"The fictional secret is still visible."};
+  record("Verify", "fixture.json", candidate, finalCode, "2 records reduced to 1",
+    "Row " + retained + " still has bug set to yes, so the test returns 7. " + secret[policy.secret.value]);
+  return log;
+}
+
+function show(index) {
+  current = index;
+  const step = steps[index];
+  byId("stepTitle").textContent = "Step " + (index + 1) + " of " + steps.length;
+  byId("next").hidden = steps.length === 1;
+  byId("next").textContent = index === steps.length - 1 ? "Replay steps" : "Next step";
+  [...byId("steps").children].forEach((button, i) => {
+    if (i === index) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+  });
+  byId("output").classList.toggle("problem", step.stop || step.code === 0);
+  byId("file").textContent = step.file;
+  byId("exit").textContent = step.code === null ? "No test" : "Test exit " + step.code;
+  byId("json").textContent = step.data ? JSON.stringify(step.data, null, 2) + "\n" : "";
+  byId("result").textContent = step.title;
+  byId("reason").textContent = step.reason;
+}
+
+function refresh() {
+  for (const key of fields) policy[key].closest("tr").className = policy[key].value.toLowerCase();
+  steps = reduce();
+  byId("steps").replaceChildren();
+  steps.forEach((step, i) => {
+    const button = document.createElement("button");
+    const number = document.createElement("span");
+    number.className = "num";
+    number.textContent = i + 1;
+    button.append(number, step.name);
+    button.onclick = () => show(i);
+    byId("steps").append(button);
+  });
+  byId("receipt").textContent = steps.at(-1).stop
+    ? "Stopped before output. No receipt."
+    : "REVIEW_REQUIRED · Review retained data before sharing. Replacement does not guarantee anonymity.";
+  show(steps.length - 1);
+}
+form.onchange = refresh;
+byId("next").onclick = () => show((current + 1) % steps.length);
+byId("reset").onclick = () => { form.reset(); refresh(); };
+form.reset();
+refresh();
+</script>
+</body>
+</html>
