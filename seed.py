@@ -45,9 +45,9 @@ def prepare(rows, policy):
     if not isinstance(fields, dict) or not fields or any(v not in ('keep','replace') for v in fields.values()): raise ValueError('fields must map names to keep or replace')
     groups = policy.get('relationships', [])
     if not isinstance(groups, list) or any(not isinstance(g,list) or len(g)<2 or any(not isinstance(f, str) or fields.get(f) != 'replace' for f in g) for g in groups): raise ValueError('invalid relationship groups')
-    flat = [f for g in groups for f in g]
-    if len(flat)!=len(set(flat)): raise ValueError('overlapping relationship groups')
-    namespaces = {f: str(i) for i,g in enumerate(groups) for f in g}
+    namespaces = {field: group[0] for group in groups for field in group}
+    if len(namespaces) != sum(map(len, groups)):
+        raise ValueError('overlapping relationship groups')
     maps = {}; output = []
     for row in rows:
         out = {}
@@ -55,7 +55,7 @@ def prepare(rows, policy):
             if field not in row: continue
             value = row[field]
             if mode == 'replace' and value is not None:
-                mapping = maps.setdefault(('group',namespaces[field]) if field in namespaces else ('field',field), {})
+                mapping = maps.setdefault(namespaces.get(field, field), {})
                 key = (type(value).__name__, json.dumps(value, allow_nan=False))
                 if key not in mapping: mapping[key] = 'seed_' + str(len(mapping)+1)
                 value = mapping[key]
@@ -74,7 +74,7 @@ def output_paths(source, output):
 def run(source, policy_path, output, command, timeout=5, budget=100):
     source, policy_path, output = map(Path,(source,policy_path,output))
     suffix = source.suffix.lower()
-    if timeout <= 0 or budget < 4: raise ValueError('timeout must be positive and budget at least 4')
+    if not math.isfinite(timeout) or timeout <= 0 or budget < 4: raise ValueError('timeout must be finite and positive and budget at least 4')
     if command.count('{input}') != 1: raise ValueError('command needs exactly one {input} argument')
     if output.exists(): raise ValueError('output already exists')
     original = source.read_bytes()
