@@ -348,7 +348,7 @@ byId('custom-reduce').onclick=()=>{
     if(!fails(rows)){byId('custom-status').textContent='No failure to preserve. Change the fictional input or failure condition.';return;}
     const tokens=new Map();let candidate=rows.map(row=>{if(!tokens.has(row.id))tokens.set(row.id,'seed_'+(tokens.size+1));return {bug:row.bug,id:tokens.get(row.id)};});
     for(let i=0;i<candidate.length;){const trial=candidate.filter((_,j)=>j!==i);if(fails(trial))candidate=trial;else i++;}
-    byId('custom-status').textContent=rows.length+' records reduced to '+candidate.length+' · Failure preserved. Review retained data.';
+    byId('custom-status').textContent=rows.length+(rows.length===1?' record':' records')+' reduced to '+candidate.length+' · Failure preserved. Review retained data.';
     byId('custom-result').textContent=JSON.stringify(candidate,null,2);
   }catch(err){byId('custom-status').textContent=err.message;}
 };
