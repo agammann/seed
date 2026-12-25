@@ -111,11 +111,11 @@ footer a { font-size:14px }
   <a href="https://github.com/agammann/seed">GitHub</a>
 </header>
 <main>
-  <div class="title"><h1>Reduce a JSON fixture</h1><button id="reset">Reset</button></div>
+  <div class="title"><h1>Reduce a fixture</h1><button id="reset">Reset</button></div>
   <p>The simulated test exits with 7 if any row has <code>"bug": "yes"</code>. Otherwise it exits with 0.</p>
   <div class="split">
     <section class="policy">
-      <h2>Fictional input &amp; field policy</h2>
+      <h2>JSON example &amp; field policy</h2>
       <form autocomplete="off">
         <table aria-label="Two synthetic records and policy">
           <thead><tr><th>Field</th><th>Row A</th><th>Row B</th><th>Policy</th></tr></thead>
@@ -136,14 +136,14 @@ footer a { font-size:14px }
   </section>
   <p id="receipt" aria-live="polite"></p>
 <section class="practice"><h2>Reduce your own fictional fixture</h2>
-<p>Use only synthetic strings, with columns bug, id, secret. This local practice removes the secret and tries deleting rows while preserving one selected failure. No real oracle command is run.</p>
+<p>Edit the synthetic JSON or CSV input below using only fictional strings, with fields bug, id, secret. This local practice removes the secret and tries deleting rows while preserving one selected failure. Results are always displayed as JSON, even for CSV input. No real oracle command is run.</p>
 <label>Input format<select id="custom-format"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
 <label>Failure condition<select id="custom-oracle"><option value="bug">Any bug field is yes</option><option value="duplicate">Two records share an ID</option></select></label>
 <label>Fictional input<textarea id="custom-data" rows="6" spellcheck="false" maxlength="10000"></textarea></label><button id="custom-reduce">Reduce fixture</button>
-<p id="custom-status" role="status"></p><pre id="custom-result"></pre></section>
+<p id="custom-status" role="status"></p><h3 id="custom-result-label">Reduced fixture (JSON output)</h3><pre id="custom-result" aria-labelledby="custom-result-label"></pre></section>
 </main>
 <footer>
-  <span>Fixed fictional examples only. No oracle runs or file access.</span>
+  <span>Preset and editable synthetic examples only. Output is JSON; no real oracle runs or file access.</span>
   <a href="https://github.com/agammann/seed/blob/2f794292ffc8baaa76a8dd1646ce986806c01743/examples/input.json">Input file</a>
   <a href="https://github.com/agammann/seed/blob/2f794292ffc8baaa76a8dd1646ce986806c01743/examples/policy.json">Policy</a>
   <a href="https://github.com/agammann/seed/blob/2f794292ffc8baaa76a8dd1646ce986806c01743/examples/oracle.py">Test rule</a>
