@@ -97,6 +97,7 @@ footer a { font-size:14px }
   td:last-child select { max-width:81px }
   #steps button { font-size:14px }
 }
+.practice{margin:20px 0;padding:18px;border:1px solid currentColor;border-radius:12px}.practice label{display:block;margin:8px 0}.practice textarea,.practice select{display:block;width:100%;padding:8px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;border-radius:6px}.practice pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -134,6 +135,12 @@ footer a { font-size:14px }
     <div id="steps" role="group" aria-label="Inspect a step"></div>
   </section>
   <p id="receipt" aria-live="polite"></p>
+<section class="practice"><h2>Reduce your own fictional fixture</h2>
+<p>Use only synthetic strings, with columns bug, id, secret. This local practice removes the secret and tries deleting rows while preserving one selected failure. No real oracle command is run.</p>
+<label>Input format<select id="custom-format"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
+<label>Failure condition<select id="custom-oracle"><option value="bug">Any bug field is yes</option><option value="duplicate">Two records share an ID</option></select></label>
+<label>Fictional input<textarea id="custom-data" rows="6" spellcheck="false" maxlength="10000"></textarea></label><button id="custom-reduce">Reduce fixture</button>
+<p id="custom-status" role="status"></p><pre id="custom-result"></pre></section>
 </main>
 <footer>
   <span>Fixed fictional examples only. No oracle runs or file access.</span>
@@ -290,6 +297,50 @@ byId("next").onclick = () => show((current + 1) % steps.length);
 byId("reset").onclick = () => { form.reset(); refresh(); };
 form.reset();
 refresh();
+
+const customExamples={
+  json:JSON.stringify(original,null,2),
+  csv:'bug,id,secret\nno,alpha,fictional one\nyes,beta,fictional two'
+};
+function csvRecords(text) {
+  const rows=[];let row=[],field='',quoted=false,closed=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"'){quoted=false;closed=true;}else field+=c;continue;}
+    if(c===','||c==='\n'||c==='\r'){row.push(field);field='';closed=false;
+      if(c!==','){rows.push(row);row=[];if(c==='\r'&&text[i+1]==='\n')i++;}continue;}
+    if(c==='"'&&!field&&!closed){quoted=true;continue;}
+    if(closed||c==='"')throw new Error("Invalid CSV quoting.");
+    field+=c;
+  }
+  if(quoted)throw new Error("Unclosed quoted CSV field.");
+  if(field||row.length||closed){row.push(field);rows.push(row);}
+  const header=rows.shift();
+  if(!header||header.join(',')!=='bug,id,secret'||rows.some(r=>r.length!==3))throw new Error("Use the exact CSV header bug,id,secret and three columns per row.");
+  return rows.map(r=>Object.fromEntries(fields.map((key,i)=>[key,r[i]])));
+}
+function customReset(){
+  byId('custom-format').value='json';byId('custom-oracle').value='bug';byId('custom-data').value=customExamples.json;
+  byId('custom-status').textContent='Choose a fixture and run the reduction.';byId('custom-result').textContent='';
+}
+byId('custom-format').onchange=()=>{byId('custom-data').value=customExamples[byId('custom-format').value];byId('custom-status').textContent='Choose a fixture and run the reduction.';byId('custom-result').textContent='';};
+byId('custom-reduce').onclick=()=>{
+  byId('custom-result').textContent='';
+  try {
+    const text=byId('custom-data').value;
+    const rows=byId('custom-format').value==='csv'?csvRecords(text):JSON.parse(text);
+    if(!Array.isArray(rows)||!rows.length||rows.length>50||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==3||fields.some(key=>typeof row[key]!=='string'||row[key].length>200))) throw new Error('Provide 1–50 records with bug, id and secret string fields (up to 200 characters each).');
+    const fails=byId('custom-oracle').value==='bug'?list=>list.some(row=>row.bug==='yes'):list=>new Set(list.map(row=>row.id)).size!==list.length;
+    if(!fails(rows)){byId('custom-status').textContent='No failure to preserve. Change the fictional input or failure condition.';return;}
+    const tokens=new Map();let candidate=rows.map(row=>{if(!tokens.has(row.id))tokens.set(row.id,'seed_'+(tokens.size+1));return {bug:row.bug,id:tokens.get(row.id)};});
+    for(let i=0;i<candidate.length;){const trial=candidate.filter((_,j)=>j!==i);if(fails(trial))candidate=trial;else i++;}
+    byId('custom-status').textContent=rows.length+' records reduced to '+candidate.length+' · Failure preserved. Review retained data.';
+    byId('custom-result').textContent=JSON.stringify(candidate,null,2);
+  }catch(err){byId('custom-status').textContent=err.message;}
+};
+byId('reset').addEventListener('click',customReset);
+customReset();
+
 </script>
 </body>
 </html>
