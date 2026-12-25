@@ -10,3 +10,11 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest -v
       - run: python seed.py --trust-oracle examples/input.json examples/policy.json output -- python examples/oracle.py '{input}'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Test standalone demo in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/seed-browser-tools" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/seed-browser-tools/node_modules/.bin/playwright" install --with-deps chromium --only-shell
+          SEED_PLAYWRIGHT_DIR="$RUNNER_TEMP/seed-browser-tools/node_modules/playwright" node tests/browser-practice.cjs

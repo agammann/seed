@@ -323,12 +323,26 @@ function customReset(){
   byId('custom-format').value='json';byId('custom-oracle').value='bug';byId('custom-data').value=customExamples.json;
   byId('custom-status').textContent='Choose a fixture and run the reduction.';byId('custom-result').textContent='';
 }
-byId('custom-format').onchange=()=>{byId('custom-data').value=customExamples[byId('custom-format').value];byId('custom-status').textContent='Choose a fixture and run the reduction.';byId('custom-result').textContent='';};
+function invalidateCustomResult(){
+  byId('custom-result').textContent='';
+  byId('custom-status').textContent='Inputs changed. Reduce the fixture again to see current results.';
+}
+byId('custom-format').onchange=()=>{byId('custom-data').value=customExamples[byId('custom-format').value];invalidateCustomResult();};
+byId('custom-data').oninput=invalidateCustomResult;
+byId('custom-oracle').onchange=invalidateCustomResult;
+function jsonRecords(text){
+  try {return JSON.parse(text);}
+  catch(err){
+    if(!(err instanceof SyntaxError))throw err;
+    const location=err.message.match(/line (\d+) column (\d+)/i);
+    throw new Error('Invalid JSON'+(location?' at line '+location[1]+', column '+location[2]:'')+'. Check the input syntax and try again.');
+  }
+}
 byId('custom-reduce').onclick=()=>{
   byId('custom-result').textContent='';
   try {
     const text=byId('custom-data').value;
-    const rows=byId('custom-format').value==='csv'?csvRecords(text):JSON.parse(text);
+    const rows=byId('custom-format').value==='csv'?csvRecords(text):jsonRecords(text);
     if(!Array.isArray(rows)||!rows.length||rows.length>50||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==3||fields.some(key=>typeof row[key]!=='string'||row[key].length>200))) throw new Error('Provide 1–50 records with bug, id and secret string fields (up to 200 characters each).');
     const fails=byId('custom-oracle').value==='bug'?list=>list.some(row=>row.bug==='yes'):list=>new Set(list.map(row=>row.id)).size!==list.length;
     if(!fails(rows)){byId('custom-status').textContent='No failure to preserve. Change the fictional input or failure condition.';return;}
