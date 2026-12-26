@@ -29,6 +29,35 @@ class SeedTests(unittest.TestCase):
   self.assertEqual((out / 'fixture.csv').read_text(encoding='utf-8'), 'id,bug\nkeep-this,yes\n')
   self.assertEqual(source.read_bytes(), original)
 
+ def test_cli_rejects_malformed_csv_before_oracle(self):
+  source = self.p / 'input.csv'
+  oracle = self.oracle.read_text()
+  for case, data, line in [
+   ('unclosed', 'bug,id,secret\nyes,x,"unterminated\nno,y,last', 3),
+   ('short', 'bug,id,secret\nyes,x\n', 2),
+   ('wide', 'bug,id,secret\nyes,x,\nno,y,last,extra\n', 3),
+  ]:
+   with self.subTest(case=case):
+    source.write_text(data, encoding='utf-8')
+    output, marker = self.p / case, self.p / (case + '-ran')
+    self.oracle.write_text(f'from pathlib import Path\nPath({str(marker)!r}).touch()\n' + oracle)
+    command = [sys.executable, seed.__file__, '--trust-oracle', str(source),
+               str(self.policy), str(output), '--', *self.cmd]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+    self.assertEqual(result.returncode, 1)
+    self.assertTrue(result.stderr.startswith(f'Seed: CSV line {line}: '), result.stderr)
+    self.assertEqual(result.stdout, '')
+    self.assertFalse(output.exists())
+    self.assertFalse(marker.exists())
+
+ def test_csv_preserves_quoted_and_empty_fields(self):
+  source = self.p / 'input.csv'
+  source.write_bytes('bug,id,secret\r\nyes,"x,y",\r\nno,z,"first\r\nlast"\r\n'.encode('utf-8-sig'))
+  self.assertEqual(seed.load(source), [
+   {'bug':'yes', 'id':'x,y', 'secret':''},
+   {'bug':'no', 'id':'z', 'secret':'first\r\nlast'},
+  ])
+
  def test_cli_reports_oversized_csv_fields(self):
   import csv
   source = self.p / 'large.csv'

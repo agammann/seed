@@ -39,6 +39,8 @@ Use `--trust-oracle` only with a local test you trust. Seed runs it repeatedly w
 
 Use UTF-8 JSON with a top-level list of flat objects, or UTF-8 CSV with a header of unique, nonempty field names. File extensions are case-insensitive. The reduced file is always named `fixture.json` or `fixture.csv`. Choose an output location separate from the input and repository. Greedy removal works within the configured budget and can leave a fixture larger than the smallest possible result.
 
+Each CSV record must have exactly as many fields as the header, so write `yes,x,` for an empty third field.
+
 **Field replacement offers no anonymization guarantee.** Kept fields, token patterns, relationships and the failure itself can disclose private facts. The receipt includes input and output counts, the failure code, and a fixture hash. Review both files before sharing them.
 
 ## Positioning

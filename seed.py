@@ -36,11 +36,21 @@ def load(path, original=None):
     if path.suffix.lower() == '.json':
         data = load_json(text)
     elif path.suffix.lower() == '.csv':
-        reader = csv.DictReader(io.StringIO(text, newline=''))
-        header = reader.fieldnames
-        if not header or any(not name.strip() for name in header) or len(set(header)) != len(header):
-            raise ValueError('CSV needs a header with nonempty, unique field names')
-        data = list(reader)
+        reader = csv.DictReader(io.StringIO(text, newline=''), strict=True)
+        try:
+            header = reader.fieldnames
+            if not header or any(not name.strip() for name in header) or len(set(header)) != len(header):
+                raise ValueError('CSV needs a header with nonempty, unique field names')
+            data = []
+            for row in reader:
+                if None in row:
+                    raise ValueError(f'CSV line {reader.line_num}: too many fields')
+                if None in row.values():
+                    raise ValueError(f'CSV line {reader.line_num}: too few fields')
+                data.append(row)
+        except csv.Error as e:
+            # DictReader.line_num only advances after a successful read.
+            raise ValueError(f'CSV line {reader.reader.line_num}: {e}') from e
     else:
         raise ValueError('input must be JSON or CSV')
     if not isinstance(data, list) or any(not isinstance(r, dict) or any(not isinstance(v, (str, int, float, bool, type(None))) for v in r.values()) for r in data): raise ValueError('expected flat records')
