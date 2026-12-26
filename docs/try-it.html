@@ -316,7 +316,7 @@ function csvRecords(text) {
   if(quoted)throw new Error("Unclosed quoted CSV field.");
   if(field||row.length||closed){row.push(field);rows.push(row);}
   const header=rows.shift();
-  if(!header||header.join(',')!=='bug,id,secret'||rows.some(r=>r.length!==3))throw new Error("Use the exact CSV header bug,id,secret and three columns per row.");
+  if(!header||header.length!==fields.length||header.some((field,i)=>field!==fields[i])||rows.some(r=>r.length!==3))throw new Error("Use the exact CSV header bug,id,secret and three columns per row.");
   return rows.map(r=>Object.fromEntries(fields.map((key,i)=>[key,r[i]])));
 }
 function customReset(){

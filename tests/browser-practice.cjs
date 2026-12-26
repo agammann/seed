@@ -56,6 +56,17 @@ const { chromium } = require(process.env.SEED_PLAYWRIGHT_DIR || 'playwright');
       await reduce();
       assert.match(await status(), /Failure preserved/);
       assert.deepEqual(JSON.parse(await result()), [{ bug: 'yes', id: 'seed_2' }]);
+      for (const header of ['"bug,id,secret"', '"bug,id",secret']) {
+        await input.fill(header + '\nyes,alpha,"fictional, one"');
+        await stale();
+        await reduce();
+        assert.equal(await status(), 'Use the exact CSV header bug,id,secret and three columns per row.');
+        assert.equal(await result(), '');
+      }
+      await input.fill('"bug","id","secret"\nyes,alpha,"fictional, one"');
+      await reduce();
+      assert.match(await status(), /Failure preserved/);
+      assert.deepEqual(JSON.parse(await result()), [{ bug: 'yes', id: 'seed_1' }]);
       await page.getByRole('button', { name: 'Reset', exact: true }).click();
       assert.match(await status(), /Choose a fixture/);
       assert.equal(await result(), '');
